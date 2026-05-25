@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>注意力机制对比实战 · Self / Cross / Masked</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #08090a; --bg-panel: #0f1011; --bg-surface: #191a1b;
+  --brand: #5e6ad2; --accent: #7170ff; --accent-hover: #828fff;
+  --text-primary: #f7f8f8; --text-secondary: #d0d6e0; --text-tertiary: #8a8f98; --text-muted: #62666d;
+  --border-subtle: rgba(255,255,255,0.05); --border-standard: rgba(255,255,255,0.08);
+  --card-bg: rgba(255,255,255,0.02); --card-bg-hover: rgba(255,255,255,0.04);
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg-deep); color:var(--text-secondary); font-family:var(--font); line-height:1.6; -webkit-font-smoothing:antialiased; }
+.container { max-width:1200px; margin:0 auto; padding:0 24px; }
+
+/* Hero */
+.hero { padding:72px 0 40px; text-align:center; background:linear-gradient(180deg,rgba(94,106,210,0.06) 0%,transparent 100%); }
+.hero h1 { font-size:44px; font-weight:500; line-height:1.1; letter-spacing:-0.968px; color:var(--text-primary); font-feature-settings:'cv01','ss03'; margin-bottom:12px; }
+.hero h1 span { background:linear-gradient(135deg,#f59e0b,#a78bfa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.hero p { font-size:17px; color:var(--text-tertiary); max-width:580px; margin:0 auto; letter-spacing:-0.165px; }
+.divider { width:60px; height:3px; margin:16px auto 0; background:linear-gradient(90deg,#f59e0b,var(--accent-hover)); border-radius:2px; }
+
+/* Section */
+.section { padding:48px 0; }
+h2.section-title { font-size:22px; font-weight:500; color:var(--text-primary); letter-spacing:-0.24px; margin-bottom:8px; }
+p.section-desc { font-size:15px; color:var(--text-tertiary); margin-bottom:28px; }
+
+/* Comparison Grid */
+.comp-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
+
+.card {
+  background:var(--card-bg); border:1px solid var(--border-standard); border-radius:var(--radius-lg); padding:24px;
+  transition:all 0.3s ease;
+}
+.card:hover { background:var(--card-bg-hover); border-color:rgba(255,255,255,0.12); transform:translateY(-2px); box-shadow:0 8px 32px rgba(0,0,0,0.3); }
+.card-label { font-size:13px; font-weight:500; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:0; }
+.card-icon { font-size:28px; margin-bottom:8px; display:block; }
+.card h3 { font-size:18px; font-weight:500; color:var(--text-primary); margin-bottom:4px; }
+.card .type { font-size:13px; color:var(--text-tertiary); margin-bottom:16px; }
+
+/* Scenario bubble */
+.scenario { font-size:13px; color:var(--text-tertiary); padding:12px; background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); margin-bottom:16px; line-height:1.7; }
+.scenario strong { color:var(--text-secondary); }
+
+/* Attention matrix mini */
+.attn-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; margin:12px 0; }
+.attn-table th { color:var(--text-muted); padding:4px 6px; text-align:center; border-bottom:1px solid var(--border-subtle); font-weight:400; font-size:11px; }
+.attn-table td { padding:4px 6px; text-align:center; border-bottom:1px solid var(--border-subtle); }
+.val-high { color:#34d399; font-weight:500; }
+.val-mid { color:#f59e0b; font-weight:500; }
+.val-low { color:var(--text-muted); }
+
+/* Formula mini */
+.formula { font-family:var(--mono); font-size:13px; color:var(--text-tertiary); padding:12px; background:rgba(0,0,0,0.3); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); text-align:center; line-height:1.8; }
+.formula .hl-p { color:#a78bfa; }
+.formula .hl-g { color:#34d399; }
+.formula .hl-b { color:#60a5fa; }
+.formula .hl-o { color:#f59e0b; }
+
+/* Key insight box */
+.insight-box { margin-top:16px; padding:14px; border-radius:var(--radius-sm); font-size:13px; line-height:1.7; }
+.insight-box h4 { font-size:14px; font-weight:500; margin-bottom:6px; }
+
+/* Bottom summary */
+.summary-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-top:28px; }
+.summary-item { padding:16px; border-radius:var(--radius-md); background:rgba(255,255,255,0.02); border:1px solid var(--border-subtle); }
+
+/* Footer */
+.footer { text-align:center; padding:40px 0; border-top:1px solid var(--border-subtle); font-size:13px; color:var(--text-muted); }
+
+@media (max-width:768px) {
+  .comp-grid { grid-template-columns:1fr; }
+  .summary-grid { grid-template-columns:1fr; }
+  .hero h1 { font-size:30px; }
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="container">
+    <h1>🧠 注意力机制 <span>对比实战</span></h1>
+    <p>同一个场景下，同时执行 Self-Attention、Cross-Attention、Masked-Attention，看输出结果有何不同</p>
+    <div class="divider"></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="container">
+
+    <!-- ===== 场景介绍 ===== -->
+    <div style="background:linear-gradient(135deg,rgba(99,102,241,0.06),rgba(168,85,247,0.04));border:1px solid var(--border-standard);border-radius:var(--radius-lg);padding:28px 32px;margin-bottom:40px;">
+      <h2 style="font-size:18px;font-weight:500;color:var(--text-primary);margin-bottom:8px;">📖 统一场景：中译英</h2>
+      <p style="font-size:14px;color:var(--text-tertiary);line-height:1.8;">
+        <strong style="color:var(--accent);">输入句子（中文）：</strong> "我 爱 自然语言处理"<br>
+        <strong style="color:#34d399;">目标翻译（英文）：</strong> "I love NLP"<br><br>
+        <span style="color:var(--text-muted);">我们用这个简单场景来对比三种注意力机制如何运作。</span>
+      </p>
+    </div>
+
+    <div class="comp-grid">
+
+      <!-- ===== COL 1: Self-Attention ===== -->
+      <div class="card" style="border-color:rgba(99,102,241,0.2);">
+        <span class="card-icon">🔄</span>
+        <h3>Self-Attention</h3>
+        <div class="type" style="color:#818cf8;">关注序列内部 · Encoder 使用</div>
+
+        <div class="scenario">
+          <strong style="color:#818cf8;">场景：</strong> Encoder 读取 "我 爱 自然语言处理"<br>
+          <strong style="color:#818cf8;">Q=K=V：</strong> 都来自同一个序列<br>
+          每个词关注其他所有词，<br>建立语义关联
+        </div>
+
+        <!-- Attention weights matrix -->
+        <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">注意力分数矩阵（部分）</div>
+        <table class="attn-table">
+          <tr>
+            <th></th><th>我</th><th>爱</th><th>自然语言处理</th>
+          </tr>
+          <tr>
+            <td style="color:#818cf8;">我</td>
+            <td class="val-high">0.60</td>
+            <td class="val-mid">0.30</td>
+            <td class="val-low">0.10</td>
+          </tr>
+          <tr>
+            <td style="color:#818cf8;">爱</td>
+            <td class="val-mid">0.25</td>
+            <td class="val-high">0.55</td>
+            <td class="val-mid">0.20</td>
+          </tr>
+          <tr>
+            <td style="color:#818cf8;">自然语言处理</td>
+            <td class="val-low">0.05</td>
+            <td class="val-mid">0.15</td>
+            <td class="val-high">0.80</td>
+          </tr>
+        </table>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:16px;">⬆ 高亮色 = 注意力强，数字越大权重越高</div>
+
+        <div class="formula">
+          Attn(Q,Q,K) = <span class="hl-p">softmax</span>(QQ<sup>T</sup> / √d<sub>k</sub>)Q
+        </div>
+
+        <div class="insight-box" style="background:rgba(99,102,241,0.04);border:1px solid rgba(99,102,241,0.12);">
+          <h4 style="color:#818cf8;">🔍 关键发现</h4>
+          <div style="color:var(--text-tertiary);font-size:13px;">
+            "我" 最关注自己（0.60），对"自然语言处理"几乎不关注（0.05）<br>
+            "自然语言处理" 几乎只看自己（0.80）— 它本身就是一个完整语义单位<br>
+            "爱" 在"我"和"自然语言处理"之间分配注意力<br>
+            <strong style="color:#818cf8;">每个 token 同时是提问者（Q）和回答者（K）</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== COL 2: Cross-Attention ===== -->
+      <div class="card" style="border-color:rgba(16,185,129,0.2);">
+        <span class="card-icon">🔗</span>
+        <h3>Cross-Attention</h3>
+        <div class="type" style="color:#34d399;">连接 Encoder↔Decoder · Decoder 中间层</div>
+
+        <div class="scenario">
+          <strong style="color:#34d399;">场景：</strong> Decoder 正在生成 "love"<br>
+          <strong style="color:#34d399;">Q=来自Decoder</strong>（"love"的查询）<br>
+          <strong style="color:#34d399;">K,V=来自Encoder</strong>（原文编码结果）<br>
+          Decoder 查询原文中哪些词与当前生成相关
+        </div>
+
+        <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">生成 "love" 时对 Encoder 的注意力</div>
+        <table class="attn-table">
+          <tr>
+            <th></th><th>我</th><th>爱</th><th>自然语言处理</th>
+          </tr>
+          <tr>
+            <td style="color:#34d399;">love (Q)</td>
+            <td class="val-mid">0.15</td>
+            <td class="val-high">0.75</td>
+            <td class="val-low">0.10</td>
+          </tr>
+        </table>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:16px;">⬆ "love" 主要关注原文中的"爱"</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+          <div style="padding:8px;background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.15);border-radius:var(--radius-sm);text-align:center;">
+            <div style="font-size:11px;color:var(--text-tertiary);">Q</div>
+            <div style="font-family:var(--mono);font-size:12px;color:#818cf8;">Decoder</div>
+          </div>
+          <div style="padding:8px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.15);border-radius:var(--radius-sm);text-align:center;">
+            <div style="font-size:11px;color:var(--text-tertiary);">K, V</div>
+            <div style="font-family:var(--mono);font-size:12px;color:#34d399;">Encoder</div>
+          </div>
+        </div>
+
+        <div class="formula">
+          Attn(Q<sub>dec</sub>, K<sub>enc</sub>, V<sub>enc</sub>)
+        </div>
+
+        <div class="insight-box" style="background:rgba(16,185,129,0.04);border:1px solid rgba(16,185,129,0.12);">
+          <h4 style="color:#34d399;">🔍 关键发现</h4>
+          <div style="color:var(--text-tertiary);font-size:13px;">
+            "love" 对 "爱" 的注意力高达 <strong style="color:#34d399;">0.75</strong>！<br>
+            这正是翻译的核心——Decoder 需要知道"爱"对应哪个英文词<br>
+            对"我"（0.15）和"自然语言处理"（0.10）只有少量关注<br>
+            <strong style="color:#34d399;">Q和K来自不同序列，实现"跨语言对齐"</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== COL 3: Masked-Attention ===== -->
+      <div class="card" style="border-color:rgba(168,85,247,0.2);">
+        <span class="card-icon">🔒</span>
+        <h3>Masked Self-Attention</h3>
+        <div class="type" style="color:#a855f7;">防止看到未来 · Decoder 第一层</div>
+
+        <div class="scenario">
+          <strong style="color:#a855f7;">场景：</strong> Decoder 正在生成第3个词 "NLP"<br>
+          <strong style="color:#a855f7;">已生成：</strong> "&lt;SOS&gt; I love"<br>
+          <strong style="color:#a855f7;">不能看到：</strong> "NLP" 及之后的任何内容
+        </div>
+
+        <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:8px;">生成 "NLP" 时能看到的位置</div>
+        <table class="attn-table">
+          <tr>
+            <th></th><th>&lt;SOS&gt;</th><th>I</th><th>love</th><th style="color:#ef4444;">NLP?</th><th style="color:var(--text-muted);">&lt;EOS&gt;?</th>
+          </tr>
+          <tr>
+            <td style="color:#a855f7;">NLP (Q)</td>
+            <td class="val-mid">0.10</td>
+            <td class="val-mid">0.25</td>
+            <td class="val-high">0.50</td>
+            <td class="val-low" style="color:#ef4444;">🔒 0.00</td>
+            <td class="val-low" style="color:#ef4444;">🔒 0.00</td>
+          </tr>
+        </table>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:16px;">⬆ 红色 = 被掩码遮挡，注意力强制为 0</div>
+
+        <div style="padding:12px;background:rgba(168,85,247,0.03);border:1px solid rgba(168,85,247,0.1);border-radius:var(--radius-sm);margin-bottom:16px;">
+          <div style="font-family:var(--mono);font-size:12px;color:var(--text-tertiary);text-align:center;line-height:2;">
+            <span style="color:var(--text-muted);">上三角掩码矩阵：</span><br>
+            <span style="color:#34d399;">✅</span> <span style="color:#c084fc;">SOS</span> <span style="color:#34d399;">✅</span> <span style="color:#c084fc;">I</span> <span style="color:#34d399;">✅</span> <span style="color:#c084fc;">love</span>
+            <span style="color:#ef4444;">🔒</span><span style="color:#ef4444;">NLP</span>
+            <span style="color:#ef4444;">🔒</span><span style="color:#ef4444;">EOS</span>
+          </div>
+        </div>
+
+        <div class="formula">
+          Attn(Q,K,V) · <span style="color:#a855f7;">M</span><br>
+          <span style="color:#a855f7;">M</span><sub>ij</sub> = 0 如果 j &gt; i, 否则 1
+        </div>
+
+        <div class="insight-box" style="background:rgba(168,85,247,0.04);border:1px solid rgba(168,85,247,0.12);">
+          <h4 style="color:#a855f7;">🔍 关键发现</h4>
+          <div style="color:var(--text-tertiary);font-size:13px;">
+            "NLP" 最关注已生成的 "love"（0.50），因为"我爱"后面最自然接的是"自然语言处理→NLP"<br>
+            对&lt;SOS&gt;和"I"也有少量关注<br>
+            对未来的"NLP"和&lt;EOS&gt; <strong style="color:#ef4444;">完全看不到</strong>（掩码强制屏蔽）<br>
+            <strong style="color:#a855f7;">保证自回归：生成每一步只能依赖历史，不能偷看未来</strong>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===== 横向对比总结 ===== -->
+    <div class="summary-grid">
+      <div class="summary-item" style="border-color:rgba(99,102,241,0.15);">
+        <div style="font-size:14px;font-weight:500;color:#818cf8;margin-bottom:8px;">🔄 Self-Attention</div>
+        <div style="font-size:13px;color:var(--text-tertiary);line-height:1.8;">
+          Q=K=V <span style="color:var(--text-muted);">← 同源</span><br>
+          范围：序列内全体token<br>
+          用途：<strong style="color:#818cf8;">Encoder 语义理解</strong><br>
+          类比：自己反思自己说的话
+        </div>
+      </div>
+      <div class="summary-item" style="border-color:rgba(16,185,129,0.15);">
+        <div style="font-size:14px;font-weight:500;color:#34d399;margin-bottom:8px;">🔗 Cross-Attention</div>
+        <div style="font-size:13px;color:var(--text-tertiary);line-height:1.8;">
+          Q≠K=V <span style="color:var(--text-muted);">← 异源</span><br>
+          范围：两个不同序列间<br>
+          用途：<strong style="color:#34d399;">Decoder 查阅原文</strong><br>
+          类比：翻译时看源语言材料
+        </div>
+      </div>
+      <div class="summary-item" style="border-color:rgba(168,85,247,0.15);">
+        <div style="font-size:14px;font-weight:500;color:#a855f7;margin-bottom:8px;">🔒 Masked-Attention</div>
+        <div style="font-size:13px;color:var(--text-tertiary);line-height:1.8;">
+          Q=K=V + 掩码 <span style="color:var(--text-muted);">← 同源+屏蔽</span><br>
+          范围：当前位置之前<br>
+          用途：<strong style="color:#a855f7;">自回归生成</strong><br>
+          类比：写作文时不看后面的句子
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 运算过程演示 ===== -->
+    <div style="margin-top:48px;padding:28px 32px;background:rgba(255,255,255,0.02);border:1px solid var(--border-standard);border-radius:var(--radius-lg);">
+      <h2 style="font-size:18px;font-weight:500;color:var(--text-primary);margin-bottom:16px;">🧮 手算：Attention 的完整运算过程</h2>
+      <p style="font-size:14px;color:var(--text-tertiary);margin-bottom:20px;">我们用一个极简例子，一步步算 Attention 的数值过程。假设输入只有 2 个 token，每个 token 的维度 d=4。</p>
+
+      <!-- Step 1 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:10px;">第1步：计算 Q, K, V</div>
+          <div style="font-family:var(--mono);font-size:12px;color:var(--text-tertiary);line-height:2;background:rgba(0,0,0,0.3);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:16px;">
+            输入 X = [[1, 0, 1, 0],   <span style="color:var(--text-muted);"># token "我"</span><br>
+            &emsp;&emsp;&emsp;[0, 1, 0, 1]]   <span style="color:var(--text-muted);"># token "爱"</span><br><br>
+            Q = X · W<sup>Q</sup> &emsp; K = X · W<sup>K</sup> &emsp; V = X · W<sup>V</sup><br>
+            <span style="color:var(--text-muted);">（假设 W 简化为单位矩阵）</span>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:10px;">第2步：点积 Q·K<sup>T</sup></div>
+          <div style="font-family:var(--mono);font-size:12px;color:var(--text-tertiary);line-height:2;background:rgba(0,0,0,0.3);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:16px;">
+            相似度矩阵 = [[2, 0],   <span style="color:var(--text-muted);"># 我的Q × 我的K, 我的Q × 爱的K</span><br>
+            &emsp;&emsp;&emsp;&emsp;[0, 2]]   <span style="color:var(--text-muted);"># 爱的Q × 我的K, 爱的Q × 爱的K</span>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:10px;">第3步：Scale + Softmax</div>
+          <div style="font-family:var(--mono);font-size:12px;color:var(--text-tertiary);line-height:2;background:rgba(0,0,0,0.3);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:16px;">
+            Scale: 2/√4 = 1 &emsp; <span style="color:var(--text-muted);"># √4=2</span><br>
+            softmax([1,0]) = [<span style="color:#34d399;">0.73</span>, <span style="color:var(--text-muted);">0.27</span>]<br>
+            softmax([0,1]) = [<span style="color:var(--text-muted);">0.27</span>, <span style="color:#34d399;">0.73</span>]
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:10px;">第4步：加权求和输出</div>
+          <div style="font-family:var(--mono);font-size:12px;color:var(--text-tertiary);line-height:2;background:rgba(0,0,0,0.3);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:16px;">
+            Z₁ = 0.73 × V<sub>我</sub> + 0.27 × V<sub>爱</sub><br>
+            &emsp;= [0.73, 0.27, 0.73, 0.27]<br><br>
+            Z₂ = 0.27 × V<sub>我</sub> + 0.73 × V<sub>爱</sub><br>
+            &emsp;= [0.27, 0.73, 0.27, 0.73]
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding:14px;background:rgba(99,102,241,0.04);border:1px solid var(--border-subtle);border-radius:var(--radius-md);text-align:center;font-size:13px;color:var(--text-tertiary);">
+        📌 最终每个位置都融合了其他位置的信息（加权求和），输出 Z 包含了"我"和"爱"的混合语义
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">
+  <div class="container">
+    注意力机制对比 · 基于 Attention Is All You Need · 数值为教学示例，非真实模型输出
+  </div>
+</div>
+
+</body>
+</html>

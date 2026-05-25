@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transformer 架构可视化图解 · 骨架版</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #08090a;
+  --bg-panel: #0f1011;
+  --bg-surface: #191a1b;
+  --brand: #5e6ad2;
+  --accent: #7170ff;
+  --accent-hover: #828fff;
+  --text-primary: #f7f8f8;
+  --text-secondary: #d0d6e0;
+  --text-tertiary: #8a8f98;
+  --text-muted: #62666d;
+  --border-subtle: rgba(255,255,255,0.05);
+  --border-standard: rgba(255,255,255,0.08);
+  --card-bg: rgba(255,255,255,0.02);
+  --card-bg-hover: rgba(255,255,255,0.04);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg-deep);
+  color: var(--text-secondary);
+  font-family: var(--font);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+/* ===== HEADER ===== */
+.hero {
+  padding: 80px 0 48px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(94,106,210,0.06) 0%, transparent 100%);
+}
+.hero-badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border: 1px solid var(--border-standard);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-hover);
+  letter-spacing: 0.3px;
+  margin-bottom: 24px;
+  background: rgba(113,112,255,0.06);
+}
+.hero h1 {
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -1.056px;
+  color: var(--text-primary);
+  font-feature-settings: 'cv01', 'ss03';
+  margin-bottom: 16px;
+}
+.hero h1 span { background: linear-gradient(135deg, #7170ff, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.hero p {
+  font-size: 18px;
+  color: var(--text-tertiary);
+  max-width: 600px;
+  margin: 0 auto 32px;
+  letter-spacing: -0.165px;
+}
+.divider {
+  width: 80px; height: 3px;
+  margin: 0 auto;
+  background: linear-gradient(90deg, var(--brand), var(--accent-hover));
+  border-radius: 2px;
+  animation: pulse 3s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+/* ===== SECTION ===== */
+.section { padding: 64px 0; }
+.module-grid { display: flex; flex-direction: column; gap: 40px; }
+
+.module {
+  background: var(--card-bg);
+  border: 1px solid var(--border-standard);
+  border-radius: var(--radius-lg);
+  padding: 36px 40px;
+  transition: all 0.3s ease;
+}
+.module:hover {
+  background: var(--card-bg-hover);
+  border-color: rgba(255,255,255,0.12);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.module-header {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 28px;
+}
+.module-number {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 600; color: white;
+  flex-shrink: 0;
+}
+.module-header h2 {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.24px;
+  color: var(--text-primary);
+  font-feature-settings: 'cv01', 'ss03';
+}
+.module-header .icon { font-size: 22px; }
+
+.module .desc {
+  font-size: 15px;
+  color: var(--text-tertiary);
+  margin-bottom: 24px;
+  letter-spacing: -0.165px;
+  line-height: 1.7;
+}
+
+/* ===== ARCHITECTURE DIAGRAM ===== */
+.arch-diagram {
+  display: flex; align-items: stretch; justify-content: center;
+  gap: 40px; padding: 20px 0;
+}
+.arch-column {
+  text-align: center;
+}
+.arch-column .label {
+  font-size: 13px; font-weight: 500; color: var(--text-tertiary);
+  margin-top: 12px; letter-spacing: 0.5px; text-transform: uppercase;
+}
+.arch-stack {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.arch-block {
+  width: 200px; padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 10px; font-weight: 500;
+  text-align: center; letter-spacing: 0.2px;
+  transition: all 0.2s;
+  position: relative;
+}
+.arch-block:hover { transform: scale(1.03); filter: brightness(1.2); }
+.block-enc-attn { background: linear-gradient(135deg, #5e6ad2, #7170ff); color: white; }
+.block-enc-add { background: rgba(113,112,255,0.15); border: 1px solid rgba(113,112,255,0.3); color: #c4c8ff; }
+.block-enc-ffn { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; }
+.block-dec-mask { background: linear-gradient(135deg, #9333ea, #a855f7); color: white; }
+.block-dec-cross { background: linear-gradient(135deg, #6366f1, #818cf8); color: white; }
+.block-dec-add { background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); color: #d8b4fe; }
+.block-dec-ffn { background: linear-gradient(135deg, #7c3aed, #a78bfa); color: white; }
+.block-skip { border: 1px dashed rgba(255,255,255,0.15); color: var(--text-tertiary); font-size: 9px; background: transparent; }
+.block-input { background: rgba(255,255,255,0.05); border: 1px solid var(--border-standard); color: var(--text-secondary); }
+.block-output { background: linear-gradient(135deg, #10b981, #34d399); color: white; }
+
+.arch-arrow {
+  display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 10px; color: var(--text-tertiary);
+}
+.arch-arrow span { font-size: 14px; }
+.stack-repeat {
+  font-size: 11px; color: var(--text-muted); padding: 8px 0;
+  border-top: 1px dashed var(--border-subtle); border-bottom: 1px dashed var(--border-subtle);
+  margin: 4px 0;
+}
+
+/* ===== ATTENTION FLOW ===== */
+.attn-flow {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; padding: 28px 0; flex-wrap: wrap;
+}
+.attn-matrix {
+  width: 52px; height: 52px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 13px; font-weight: 500;
+  transition: all 0.3s;
+}
+.attn-matrix:hover { transform: scale(1.1); }
+.matrix-q { background: linear-gradient(135deg, #f59e0b, #f97316); color: white; }
+.matrix-k { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+.matrix-v { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+.attn-op {
+  width: 64px; height: 36px;
+  border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-standard);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 500; color: var(--text-tertiary);
+}
+.attn-arrow { font-size: 20px; color: var(--text-muted); }
+.attn-result {
+  width: 52px; height: 52px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--brand), var(--accent-hover));
+  color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+}
+
+.formula-box {
+  margin: 24px 0 0;
+  padding: 20px 24px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.8;
+}
+.formula-box .highlight { color: var(--accent-hover); }
+.formula-box .highlight-g { color: #34d399; }
+.formula-box .highlight-o { color: #f97316; }
+.formula-box .highlight-b { color: #60a5fa; }
+
+/* ===== FOOTER ===== */
+.footer {
+  text-align: center; padding: 40px 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px; color: var(--text-muted);
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .hero h1 { font-size: 32px; letter-spacing: -0.704px; }
+  .module { padding: 24px 20px; }
+  .arch-diagram { flex-direction: column; align-items: center; gap: 24px; }
+  .arch-block { width: 160px; }
+  .attn-flow { gap: 4px; }
+  .attn-matrix { width: 40px; height: 40px; font-size: 10px; }
+  .attn-op { width: 48px; height: 28px; font-size: 9px; }
+  .attn-result { width: 40px; height: 40px; font-size: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="container">
+    <div class="hero-badge">📐 斯坦福 CS224n · 精华图解</div>
+    <h1>Transformer <span>架构可视化</span>图解</h1>
+    <p>从零解构「Attention Is All You Need」核心设计，每一张图都让你秒懂</p>
+    <div class="divider"></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="container">
+    <div class="module-grid">
+
+      <!-- ===== MODULE 1: Encoder-Decoder ===== -->
+      <div class="module">
+        <div class="module-header">
+          <div class="module-number">1</div>
+          <span class="icon">🏗️</span>
+          <h2>Encoder-Decoder 整体架构</h2>
+        </div>
+        <div class="desc">Transformer 由 N=6 层 Encoder（左侧）和 N=6 层 Decoder（右侧）堆叠而成。Encoder 负责理解输入序列，Decoder 负责生成输出序列。</div>
+
+        <div class="arch-diagram">
+          <!-- ENCODER -->
+          <div class="arch-column">
+            <div class="arch-stack">
+              <div class="arch-block block-input">Input Embedding</div>
+              <div class="arch-arrow"><span>↓</span> + Positional Encoding</div>
+
+              <div class="arch-block block-enc-attn">Multi-Head Attention</div>
+              <div class="arch-block block-enc-add">Add & LayerNorm</div>
+              <div class="arch-block block-enc-ffn">Feed Forward</div>
+              <div class="arch-block block-enc-add">Add & LayerNorm</div>
+
+              <div class="stack-repeat">× 6 layers</div>
+
+              <div class="arch-block block-output">Output</div>
+            </div>
+            <div class="label">🏷️ Encoder</div>
+          </div>
+
+          <!-- DECODER -->
+          <div class="arch-column">
+            <div class="arch-stack">
+              <div class="arch-block block-input">Output Embedding</div>
+              <div class="arch-arrow"><span>↓</span> + Positional Encoding</div>
+
+              <div class="arch-block block-dec-mask">Masked Multi-Head Attn</div>
+              <div class="arch-block block-dec-add">Add & LayerNorm</div>
+              <div class="arch-block block-dec-cross">Cross-Attention</div>
+              <div class="arch-block block-dec-add">Add & LayerNorm</div>
+              <div class="arch-block block-dec-ffn">Feed Forward</div>
+              <div class="arch-block block-dec-add">Add & LayerNorm</div>
+
+              <div class="stack-repeat">× 6 layers</div>
+
+              <div class="arch-block block-output">Linear + Softmax</div>
+            </div>
+            <div class="label">🏷️ Decoder</div>
+          </div>
+        </div>
+
+        <div style="text-align:center;font-size:13px;color:var(--text-tertiary);padding-top:16px;border-top:1px solid var(--border-subtle);margin-top:20px;">
+          💡 每个子层都有 <strong style="color:var(--accent);">残差连接</strong>（Residual Connection），解决深层网络梯度消失问题
+        </div>
+      </div>
+
+      <!-- ===== MODULE 2: Scaled Dot-Product Attention ===== -->
+      <div class="module">
+        <div class="module-header">
+          <div class="module-number">2</div>
+          <span class="icon">🧮</span>
+          <h2>Scaled Dot-Product Attention 公式</h2>
+        </div>
+        <div class="desc">每个输入 token 生成 <strong style="color:var(--accent);">Query(Q)</strong>、<strong style="color:#60a5fa;">Key(K)</strong>、<strong style="color:#34d399;">Value(V)</strong> 三个向量。通过 Q 和 K 的点积计算注意力分数，经 Softmax 归一化后加权聚合 V。</div>
+
+        <div class="attn-flow">
+          <div class="attn-matrix matrix-q">Q</div>
+          <div class="attn-arrow">×</div>
+          <div class="attn-matrix matrix-k">Kᵀ</div>
+          <div class="attn-arrow">→</div>
+          <div class="attn-op">MatMul</div>
+          <div class="attn-arrow">→</div>
+          <div class="attn-op">Scale<br><small>÷√dₖ</small></div>
+          <div class="attn-arrow">→</div>
+          <div class="attn-op">SoftMax</div>
+          <div class="attn-arrow">→</div>
+          <div class="attn-matrix matrix-v">V</div>
+          <div class="attn-arrow">→</div>
+          <div class="attn-op">MatMul</div>
+          <div class="attn-arrow">=</div>
+          <div class="attn-result">A</div>
+        </div>
+
+        <div class="formula-box">
+          <span class="highlight">Attention</span>(Q, K, V) = <span class="highlight">softmax</span>(
+          <span class="highlight-o">Q</span><span class="highlight-b">K</span><sup>T</sup> / 
+          <span style="color:#a78bfa;">√d<sub>k</sub></span>) 
+          <span class="highlight-g">V</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:20px;">
+          <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:var(--radius-sm);padding:14px;text-align:center;">
+            <div style="font-size:13px;font-weight:500;color:#f59e0b;margin-bottom:4px;">Query (Q)</div>
+            <div style="font-size:12px;color:var(--text-tertiary);">"我"要找什么</div>
+          </div>
+          <div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:var(--radius-sm);padding:14px;text-align:center;">
+            <div style="font-size:13px;font-weight:500;color:#60a5fa;margin-bottom:4px;">Key (K)</div>
+            <div style="font-size:12px;color:var(--text-tertiary);">"我"有什么特征</div>
+          </div>
+          <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);border-radius:var(--radius-sm);padding:14px;text-align:center;">
+            <div style="font-size:13px;font-weight:500;color:#34d399;margin-bottom:4px;">Value (V)</div>
+            <div style="font-size:12px;color:var(--text-tertiary);)"我"的实际内容</div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;padding:16px;background:rgba(113,112,255,0.04);border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+          <div style="font-size:13px;font-weight:500;color:var(--accent);margin-bottom:6px;">🔑 为什么要除以 √dₖ？</div>
+          <div style="font-size:13px;color:var(--text-tertiary);line-height:1.7;">
+            dₖ 是 Key 向量的维度。Q·Kᵀ 的结果会随维度增大而变大，导致 Softmax 进入梯度极小的饱和区（几乎变成 one-hot），阻碍学习。<br>
+            除以 √dₖ 相当于将方差归一化到 1，保持梯度健康。
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MODULE 3: Multi-Head Attention ===== -->
+      <div class="module">
+        <div class="module-header">
+          <div class="module-number">3</div>
+          <span class="icon">🧠</span>
+          <h2>Multi-Head Attention — 多头注意力</h2>
+        </div>
+        <div class="desc">将 Q、K、V 拆分成 <strong style="color:var(--accent);">h=8 个头</strong>，每个头独立计算 Scaled Dot-Product Attention，最后拼接所有头的输出经过线性变换。</div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;padding:16px 0;">
+          <!-- Split -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;">
+            <div style="padding:8px 16px;background:rgba(255,255,255,0.04);border:1px solid var(--border-standard);border-radius:var(--radius-sm);font-size:13px;font-weight:500;color:var(--text-secondary);">Q</div>
+            <span style="color:var(--text-muted);font-size:18px;">→</span>
+            <div class="multi-head-split" style="display:flex;gap:3px;">
+              <div style="width:20px;height:40px;border-radius:3px;background:#f59e0b;"></div>
+              <div style="width:20px;height:40px;border-radius:3px;background:#f97316;"></div>
+              <div style="width:20px;height:40px;border-radius:3px;background:#ef4444;"></div>
+              <div style="width:20px;height:40px;border-radius:3px;background:#ec4899;"></div>
+              <div style="width:20px;height:40px;border-radius:3px;background:#a855f7;"></div>
+              <div style="width:20px;height:40px;border-radius:3px;background:#6366f1;"></div>
+              <div style="width:20px;height:40px;border-radius:3px;background:#3b82f6;"></div>
+              <div style="width:20px;height:40px;border-radius:3px;background:#06b6d4;"></div>
+            </div>
+            <span style="color:var(--text-muted);font-size:13px;">h=8 个头</span>
+          </div>
+
+          <div style="text-align:center;font-size:20px;color:var(--text-muted);">↓ 每个头独立计算 Attention ↓</div>
+
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;">
+            <span style="font-size:13px;color:var(--text-tertiary);">Head₁</span>
+            <span style="font-size:13px;color:var(--text-tertiary);">Head₂</span>
+            <span style="font-size:13px;color:var(--text-tertiary);">Head₃</span>
+            <span style="font-size:13px;color:var(--text-tertiary);">···</span>
+            <span style="font-size:13px;color:var(--text-tertiary);">Head₈</span>
+          </div>
+
+          <!-- Concat -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;">
+            <span style="color:var(--text-muted);font-size:18px;">→</span>
+            <div style="padding:8px 20px;background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(168,85,247,0.2));border:1px solid var(--border-standard);border-radius:var(--radius-sm);font-size:13px;font-weight:500;color:var(--accent-hover);">Concat</div>
+            <span style="color:var(--text-muted);font-size:18px;">→</span>
+            <div style="padding:8px 20px;background:rgba(255,255,255,0.04);border:1px solid var(--border-standard);border-radius:var(--radius-sm);font-size:13px;font-weight:500;color:var(--text-secondary);">Linear</div>
+            <span style="color:var(--text-muted);font-size:18px;">→</span>
+            <div style="padding:8px 16px;background:linear-gradient(135deg,var(--brand),var(--accent-hover));border-radius:var(--radius-sm);font-size:13px;font-weight:500;color:white;">Output</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">
+          <div style="background:rgba(99,102,241,0.06);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:16px;">
+            <div style="font-size:14px;font-weight:500;color:var(--accent);margin-bottom:8px;">🎯 为什么要多头？</div>
+            <div style="font-size:13px;color:var(--text-tertiary);line-height:1.7;">
+              不同的头关注不同维度的特征——<br>
+              有的头关注 <strong style="color:#f59e0b;">语法结构</strong>（主谓关系），<br>
+              有的头关注 <strong style="color:#34d399;">语义相似</strong>（同义词关联），<br>
+              有的头关注 <strong style="color:#60a5fa;">位置距离</strong>（远距离依赖）。
+            </div>
+          </div>
+          <div style="background:rgba(16,185,129,0.06);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:16px;">
+            <div style="font-size:14px;font-weight:500;color:#34d399;margin-bottom:8px;">📐 计算方式</div>
+            <div style="font-family:var(--mono);font-size:12px;color:var(--text-tertiary);line-height:1.8;">
+              MultiHead(Q,K,V) = Concat(head₁,...,headₕ)W<sup>O</sup><br>
+              where headᵢ = Attention(QWᵢ<sup>Q</sup>, KWᵢ<sup>K</sup>, VWᵢ<sup>V</sup>)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MODULE 4: Positional Encoding ===== -->
+      <div class="module">
+        <div class="module-header">
+          <div class="module-number">4</div>
+          <span class="icon">📏</span>
+          <h2>Positional Encoding — 位置编码</h2>
+        </div>
+        <div class="desc">Transformer 没有 RNN/CNN 的序列结构，所以需要<strong style="color:var(--accent);">显式注入位置信息</strong>。使用不同频率的正弦/余弦函数为每个位置生成唯一的编码向量。</div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:20px;padding:20px 0;">
+          <!-- Wave visualization -->
+          <svg width="100%" height="120" viewBox="0 0 800 120" style="max-width:700px;">
+            <defs>
+              <linearGradient id="wave1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient>
+              <linearGradient id="wave2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#f97316"/></linearGradient>
+              <linearGradient id="wave3" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#34d399"/></linearGradient>
+            </defs>
+            <!-- Wave 1: slow frequency -->
+            <path d="M0,60 Q50,10 100,60 Q150,110 200,60 Q250,10 300,60 Q350,110 400,60 Q450,10 500,60 Q550,110 600,60 Q650,10 700,60 Q750,110 800,60" fill="none" stroke="url(#wave1)" stroke-width="2" opacity="0.8"/>
+            <!-- Wave 2: medium frequency -->
+            <path d="M0,75 Q25,40 50,75 Q75,110 100,75 Q125,40 150,75 Q175,110 200,75 Q225,40 250,75 Q275,110 300,75 Q325,40 350,75 Q375,110 400,75 Q425,40 450,75 Q475,110 500,75 Q525,40 550,75 Q575,110 600,75 Q625,40 650,75 Q675,110 700,75 Q725,40 750,75 Q775,110 800,75" fill="none" stroke="url(#wave2)" stroke-width="2" opacity="0.6"/>
+            <!-- Wave 3: fast frequency -->
+            <path d="M0,45 Q12,25 25,45 Q37,65 50,45 Q62,25 75,45 Q87,65 100,45 Q112,25 125,45 Q137,65 150,45 Q162,25 175,45 Q187,65 200,45 Q212,25 225,45 Q237,65 250,45 Q262,25 275,45 Q287,65 300,45" fill="none" stroke="url(#wave3)" stroke-width="2" opacity="0.5"/>
+            <text x="20" y="105" fill="#62666d" font-size="10" font-family="Inter">慢频率 → 捕获长距离关系</text>
+            <text x="350" y="20" fill="#62666d" font-size="10" font-family="Inter">不同频率的波叠加 → 每个位置有唯一编码</text>
+          </svg>
+
+          <div style="width:100%;max-width:700px;overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--border-standard);">
+                  <th style="padding:6px 8px;text-align:center;color:var(--text-tertiary);">位置</th>
+                  <th style="padding:6px 8px;text-align:center;color:#a78bfa;">dim 0</th>
+                  <th style="padding:6px 8px;text-align:center;color:#f59e0b;">dim 1</th>
+                  <th style="padding:6px 8px;text-align:center;color:#34d399;">dim 2</th>
+                  <th style="padding:6px 8px;text-align:center;color:#60a5fa;">dim 3</th>
+                  <th style="padding:6px 8px;text-align:center;color:var(--text-muted);">···</th>
+                  <th style="padding:6px 8px;text-align:center;color:var(--text-muted);">dim 511</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom:1px solid var(--border-subtle);"><td style="padding:5px 8px;text-align:center;color:var(--text-secondary);">0</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.000</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">1.000</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.000</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">1.000</td><td style="padding:5px 8px;text-align:center;color:var(--text-muted);">···</td><td style="padding:5px 8px;text-align:center;color:var(--text-muted);">1.000</td></tr>
+                <tr style="border-bottom:1px solid var(--border-subtle);"><td style="padding:5px 8px;text-align:center;color:var(--text-secondary);">1</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.841</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.540</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.002</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">1.000</td><td style="padding:5px 8px;text-align:center;color:var(--text-muted);">···</td><td style="padding:5px 8px;text-align:center;color:var(--text-muted);">1.000</td></tr>
+                <tr style="border-bottom:1px solid var(--border-subtle);"><td style="padding:5px 8px;text-align:center;color:var(--text-secondary);">2</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.909</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">-0.416</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.003</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">1.000</td><td style="padding:5px 8px;text-align:center;color:var(--text-muted);">···</td><td style="padding:5px 8px;text-align:center;color:var(--text-muted);">1.000</td></tr>
+                <tr style="border-bottom:1px solid var(--border-subtle);"><td style="padding:5px 8px;text-align:center;color:var(--text-secondary);">3</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.141</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">-0.990</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">0.004</td><td style="padding:5px 8px;text-align:center;color:var(--text-tertiary);">1.000</td><td style="padding:5px 8px;text-align:center;color:var(--text-muted);">···</td><td style="padding:5px 8px;text-align:center;color:var(--text-muted);">1.000</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          PE<sub>(pos, 2i)</sub> = <span class="highlight">sin</span>(pos / 10000<sup>2i/d</sup>)<br>
+          PE<sub>(pos, 2i+1)</sub> = <span class="highlight">cos</span>(pos / 10000<sup>2i/d</sup>)
+        </div>
+
+        <div style="margin-top:16px;padding:14px;background:rgba(99,102,241,0.04);border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+          <div style="font-size:13px;font-weight:500;color:var(--accent);margin-bottom:4px;">💡 为什么用正余弦？</div>
+          <div style="font-size:13px;color:var(--text-tertiary);line-height:1.7;">
+            正余弦函数的连续性让模型能 <strong style="color:var(--text-secondary);">泛化到未见过的序列长度</strong>。更重要的是，对于任意偏移 k，PE<sub>pos+k</sub> 可以表示为 PE<sub>pos</sub> 的线性变换——这意味着模型能学到"相对位置"关系。
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MODULE 5: Add & Norm ===== -->
+      <div class="module">
+        <div class="module-header">
+          <div class="module-number">5</div>
+          <span class="icon">🔗</span>
+          <h2>Add & Norm — 残差连接与层归一化</h2>
+        </div>
+        <div class="desc">每个子层输出都要经过 <strong style="color:var(--accent);">LayerNorm(x + Sublayer(x))</strong>。残差连接让梯度可以直通浅层，LayerNorm 稳定训练过程。</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:16px 0;">
+          <!-- Left: With Residual -->
+          <div style="background:rgba(16,185,129,0.04);border:1px solid rgba(16,185,129,0.2);border-radius:var(--radius-md);padding:20px;">
+            <div style="font-size:14px;font-weight:500;color:#34d399;margin-bottom:12px;">✅ 有残差连接</div>
+            <svg viewBox="0 0 280 200" width="100%" height="160">
+              <defs>
+                <marker id="arrowgreen" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/></marker>
+              </defs>
+              <!-- main path -->
+              <rect x="80" y="60" width="120" height="30" rx="6" fill="rgba(16,185,129,0.15)" stroke="#34d399" stroke-width="1"/>
+              <text x="140" y="80" text-anchor="middle" fill="#34d399" font-size="11" font-family="Inter">Sublayer(x)</text>
+              <line x1="140" y1="90" x2="140" y2="120" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowgreen)"/>
+              <!-- add node -->
+              <circle cx="140" cy="130" r="12" fill="none" stroke="#34d399" stroke-width="1.5"/>
+              <text x="140" y="135" text-anchor="middle" fill="#34d399" font-size="11">+</text>
+              <!-- bypass -->
+              <path d="M 80 40 Q 30 40 30 130 Q 30 145 140 145" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowgreen)"/>
+              <text x="15" y="90" fill="#10b981" font-size="10" font-family="Inter" transform="rotate(-90,15,90)">捷径（恒等映射）</text>
+              <!-- input -->
+              <rect x="80" y="20" width="120" height="24" rx="4" fill="rgba(255,255,255,0.04)" stroke="var(--border-standard)" stroke-width="1"/>
+              <text x="140" y="36" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="Inter">输入 x</text>
+              <line x1="100" y1="44" x2="100" y2="60" stroke="var(--text-muted)" stroke-width="1"/>
+              <line x1="180" y1="44" x2="180" y2="60" stroke="var(--text-muted)" stroke-width="1"/>
+              <!-- output -->
+              <rect x="80" y="155" width="120" height="24" rx="4" fill="rgba(16,185,129,0.1)" stroke="#34d399" stroke-width="1"/>
+              <text x="140" y="171" text-anchor="middle" fill="#34d399" font-size="10" font-family="Inter">输出 = x + Sublayer(x)</text>
+            </svg>
+            <div style="font-size:12px;color:var(--text-tertiary);line-height:1.6;margin-top:8px;text-align:center;">
+              🪢 梯度可以直接通过捷径流回浅层，<br>即使深层网络也不会梯度消失
+            </div>
+          </div>
+
+          <!-- Right: Without Residual -->
+          <div style="background:rgba(239,68,68,0.04);border:1px solid rgba(239,68,68,0.15);border-radius:var(--radius-md);padding:20px;">
+            <div style="font-size:14px;font-weight:500;color:#ef4444;margin-bottom:12px;">❌ 无残差连接</div>
+            <svg viewBox="0 0 280 200" width="100%" height="160">
+              <defs>
+                <marker id="arrowred" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/></marker>
+              </defs>
+              <rect x="80" y="60" width="120" height="30" rx="6" fill="rgba(239,68,68,0.1)" stroke="#ef4444" stroke-width="1"/>
+              <text x="140" y="80" text-anchor="middle" fill="#ef4444" font-size="11" font-family="Inter">Sublayer(x)</text>
+              <line x1="140" y1="90" x2="140" y2="130" stroke="#ef4444" stroke-width="1.5" marker-end="url(#arrowred)"/>
+              <rect x="80" y="20" width="120" height="24" rx="4" fill="rgba(255,255,255,0.04)" stroke="var(--border-standard)" stroke-width="1"/>
+              <text x="140" y="36" text-anchor="middle" fill="var(--text-tertiary)" font-size="10" font-family="Inter">输入 x</text>
+              <line x1="140" y1="44" x2="140" y2="60" stroke="var(--text-muted)" stroke-width="1"/>
+              <rect x="80" y="155" width="120" height="24" rx="4" fill="rgba(239,68,68,0.1)" stroke="#ef4444" stroke-width="1"/>
+              <text x="140" y="171" text-anchor="middle" fill="#ef4444" font-size="10" font-family="Inter">输出 = Sublayer(x)</text>
+              <line x1="260" y1="35" x2="260" y2="170" stroke="rgba(239,68,68,0.2)" stroke-width="1.5" stroke-dasharray="4,3"/>
+              <text x="270" y="105" fill="rgba(239,68,68,0.5)" font-size="9" font-family="Inter">梯度需要穿过</text>
+              <text x="270" y="118" fill="rgba(239,68,68,0.5)" font-size="9" font-family="Inter">每一层，容易消失</text>
+            </svg>
+            <div style="font-size:12px;color:var(--text-tertiary);line-height:1.6;margin-top:8px;text-align:center;">
+              💀 梯度需要逐层反向传播，<br>深层网络容易梯度消失 / 爆炸
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:16px;background:rgba(255,255,255,0.02);border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+          <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:8px;">📐 LayerNorm 公式</div>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--text-tertiary);line-height:1.8;text-align:center;">
+            LayerNorm(x) = γ ⊙ (x - μ) / √(σ² + ε) + β
+          </div>
+          <div style="display:flex;gap:20px;justify-content:center;margin-top:10px;font-size:12px;color:var(--text-tertiary);">
+            <span>μ = <span style="font-family:var(--mono);">mean(x)</span> ← 均值</span>
+            <span>σ² = <span style="font-family:var(--mono);">var(x)</span> ← 方差</span>
+            <span>γ, β ← 可学习的缩放/偏移</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:8px;text-align:center;">
+            ⚡ 注意：LayerNorm 是对每个样本的所有特征做归一化（不同于 BatchNorm 对一批样本的每个特征做归一化）
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MODULE 6: Feed Forward Network ===== -->
+      <div class="module">
+        <div class="module-header">
+          <div class="module-number">6</div>
+          <span class="icon">⚡</span>
+          <h2>Feed Forward Network — 前馈神经网络</h2>
+        </div>
+        <div class="desc">每个 Attention 子层后接一个 <strong style="color:var(--accent);">两层全连接网络</strong>：先将 512 维映射到 2048 维（内层放大4倍），再映射回 512 维。非线性激活函数为 <strong style="color:#f59e0b;">ReLU</strong>。</div>
+
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:24px 0;flex-wrap:wrap;">
+          <div style="padding:12px 20px;background:rgba(79,70,229,0.12);border:1px solid rgba(79,70,229,0.3);border-radius:var(--radius-sm);text-align:center;">
+            <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;">输入</div>
+            <div style="font-family:var(--mono);font-size:16px;font-weight:600;color:#818cf8;">512</div>
+            <div style="font-size:10px;color:var(--text-muted);">dim</div>
+          </div>
+          <span style="font-size:22px;color:var(--text-muted);">→</span>
+          <div style="padding:8px 14px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);border-radius:var(--radius-sm);font-family:var(--mono);font-size:13px;color:#f59e0b;">W₁</div>
+          <span style="font-size:22px;color:var(--text-muted);">→</span>
+          <div style="padding:12px 24px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:var(--radius-sm);text-align:center;">
+            <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;">隐藏层</div>
+            <div style="font-family:var(--mono);font-size:20px;font-weight:600;color:#f59e0b;">2048</div>
+            <div style="font-size:10px;color:var(--text-muted);">dim (×4)</div>
+          </div>
+          <span style="font-size:22px;color:var(--text-muted);">→</span>
+          <div style="padding:5px 10px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:4px;font-family:var(--mono);font-size:11px;color:#ef4444;">ReLU</div>
+          <span style="font-size:22px;color:var(--text-muted);">→</span>
+          <div style="padding:8px 14px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.25);border-radius:var(--radius-sm);font-family:var(--mono);font-size:13px;color:#34d399;">W₂</div>
+          <span style="font-size:22px;color:var(--text-muted);">→</span>
+          <div style="padding:12px 20px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.2);border-radius:var(--radius-sm);text-align:center;">
+            <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:4px;">输出</div>
+            <div style="font-family:var(--mono);font-size:16px;font-weight:600;color:#34d399;">512</div>
+            <div style="font-size:10px;color:var(--text-muted);">dim</div>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <span class="highlight-o">FFN</span>(x) = <span class="highlight">max</span>(0, xW₁ + b₁)W₂ + b₂
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;">
+          <div style="background:rgba(245,158,11,0.04);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:14px;">
+            <div style="font-size:13px;font-weight:500;color:#f59e0b;margin-bottom:4px;">💡 ReLU 激活</div>
+            <div style="font-size:12px;color:var(--text-tertiary);line-height:1.6;">
+              max(0, x) — 当 x>0 时输出 x，否则输出 0。<br>
+              引入<strong>非线性</strong>，否则两层线性变换等价于一层。
+            </div>
+          </div>
+          <div style="background:rgba(52,211,153,0.04);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:14px;">
+            <div style="font-size:13px;font-weight:500;color:#34d399;margin-bottom:4px;">💡 为什么要放大到 4 倍？</div>
+            <div style="font-size:12px;color:var(--text-tertiary);line-height:1.6;">
+              更大的隐藏层维度让模型有更丰富的<strong>表示能力</strong>，Attention 输出的向量在这里被进一步"思考和加工"。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MODULE 7: Decoder Special Mechanisms ===== -->
+      <div class="module">
+        <div class="module-header">
+          <div class="module-number">7</div>
+          <span class="icon">🔐</span>
+          <h2>Decoder 特殊机制 — Masked & Cross Attention</h2>
+        </div>
+        <div class="desc">Decoder 比 Encoder 多了两个关键机制：<strong style="color:var(--accent);">Masked Self-Attention</strong>（防止看到未来信息）和 <strong style="color:#34d399;">Cross-Attention</strong>（连接 Encoder 和 Decoder）。</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:16px 0;">
+          <!-- Masked Attention -->
+          <div style="background:rgba(168,85,247,0.04);border:1px solid rgba(168,85,247,0.2);border-radius:var(--radius-md);padding:20px;">
+            <div style="font-size:14px;font-weight:500;color:#a855f7;margin-bottom:12px;">🔒 Masked Self-Attention</div>
+            <svg viewBox="0 0 200 200" width="100%" height="180">
+              <!-- triangular mask matrix -->
+              <defs>
+                <linearGradient id="maskGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a855f7" stop-opacity="0.3"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0.05"/></linearGradient>
+              </defs>
+              <!-- grid lines -->
+              <line x1="20" y1="20" x2="20" y2="180" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="60" y1="20" x2="60" y2="180" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="100" y1="20" x2="100" y2="180" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="140" y1="20" x2="140" y2="180" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="180" y1="20" x2="180" y2="180" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="20" y1="20" x2="180" y2="20" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="20" y1="60" x2="180" y2="60" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="20" y1="100" x2="180" y2="100" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="20" y1="140" x2="180" y2="140" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <line x1="20" y1="180" x2="180" y2="180" stroke="var(--border-subtle)" stroke-width="0.5"/>
+              <!-- fill lower triangle -->
+              <polygon points="20,20 180,20 20,180" fill="url(#maskGrad)"/>
+              <!-- diagonal dots -->
+              <text x="15" y="185" fill="var(--text-muted)" font-size="9">I</text>
+              <text x="55" y="185" fill="var(--text-muted)" font-size="9">I</text>
+              <text x="95" y="185" fill="var(--text-muted)" font-size="9">I</text>
+              <text x="135" y="185" fill="var(--text-muted)" font-size="9">I</text>
+              <text x="0" y="24" fill="var(--text-muted)" font-size="9">我</text>
+              <text x="0" y="64" fill="var(--text-muted)" font-size="9">爱</text>
+              <text x="0" y="104" fill="var(--text-muted)" font-size="9">你</text>
+              <text x="22" y="15" fill="var(--text-muted)" font-size="8">我</text>
+              <text x="62" y="15" fill="var(--text-muted)" font-size="8">爱</text>
+              <text x="102" y="15" fill="var(--text-muted)" font-size="8">你</text>
+              <!-- arrow pointing to lower triangle -->
+              <text x="40" y="130" fill="#a855f7" font-size="16" opacity="0.6">▾</text>
+              <text x="70" y="90" fill="#c084fc" font-size="9" font-family="Inter">允许看</text>
+              <text x="70" y="102" fill="#c084fc" font-size="9" font-family="Inter">前面和当前位置</text>
+            </svg>
+            <div style="font-size:12px;color:var(--text-tertiary);line-height:1.6;margin-top:8px;">
+              <strong style="color:#a855f7;">上三角掩码</strong>将未来位置的注意力分数设为 <code style="color:#ef4444;">-∞</code>（softmax 后为 0）。<br>
+              这样在生成 "你" 时，模型看不到 "爱" 之后的内容。
+            </div>
+          </div>
+
+          <!-- Cross Attention -->
+          <div style="background:rgba(16,185,129,0.04);border:1px solid rgba(16,185,129,0.2);border-radius:var(--radius-md);padding:20px;">
+            <div style="font-size:14px;font-weight:500;color:#34d399;margin-bottom:12px;">🔗 Cross-Attention</div>
+            <svg viewBox="0 0 240 200" width="100%" height="180">
+              <defs>
+                <marker id="arrowC" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/></marker>
+                <marker id="arrowP" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a78bfa"/></marker>
+              </defs>
+              <!-- Encoder side -->
+              <rect x="10" y="20" width="100" height="24" rx="4" fill="rgba(99,102,241,0.15)" stroke="#6366f1" stroke-width="1"/>
+              <text x="60" y="36" text-anchor="middle" fill="#818cf8" font-size="11" font-family="Inter">Encoder 输出</text>
+              <rect x="10" y="60" width="100" height="24" rx="4" fill="rgba(99,102,241,0.1)" stroke="#6366f1" stroke-width="0.5"/>
+              <text x="60" y="76" text-anchor="middle" fill="#818cf8" font-size="11">K</text>
+              <rect x="10" y="100" width="100" height="24" rx="4" fill="rgba(99,102,241,0.1)" stroke="#6366f1" stroke-width="0.5"/>
+              <text x="60" y="116" text-anchor="middle" fill="#818cf8" font-size="11">V</text>
+              <!-- arrows from K, V to center -->
+              <line x1="110" y1="72" x2="140" y2="72" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowC)"/>
+              <line x1="110" y1="112" x2="140" y2="112" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowC)"/>
+              <!-- Decoder side -->
+              <rect x="130" y="20" width="100" height="24" rx="4" fill="rgba(168,85,247,0.15)" stroke="#a855f7" stroke-width="1"/>
+              <text x="180" y="36" text-anchor="middle" fill="#c084fc" font-size="11" font-family="Inter">Decoder 输入</text>
+              <rect x="130" y="60" width="100" height="24" rx="4" fill="rgba(168,85,247,0.1)" stroke="#a855f7" stroke-width="0.5"/>
+              <text x="180" y="76" text-anchor="middle" fill="#c084fc" font-size="11">Q</text>
+              <line x1="180" y1="44" x2="180" y2="60" stroke="#a78bfa" stroke-width="1" marker-end="url(#arrowP)"/>
+              <!-- Attention output -->
+              <rect x="60" y="145" width="120" height="24" rx="4" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="1"/>
+              <text x="120" y="161" text-anchor="middle" fill="#34d399" font-size="11" font-family="Inter">Attention Output → FFN</text>
+              <path d="M 140 84 Q 150 120 120 145" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrowC)"/>
+            </svg>
+            <div style="font-size:12px;color:var(--text-tertiary);line-height:1.6;margin-top:8px;">
+              <strong style="color:#34d399;">Q → 来自 Decoder</strong>（要生成的词）<br>
+              <strong style="color:#818cf8;">K, V → 来自 Encoder</strong>（输入原文）<br>
+              这样 Decoder 在生成每个词时都能"查阅"原文
+            </div>
+          </div>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:16px;margin-top:8px;">
+          <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:8px;">🔄 自回归生成过程</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-tertiary);">
+            <span style="padding:4px 12px;background:rgba(99,102,241,0.1);border-radius:4px;color:#818cf8;">I</span>
+            <span style="color:var(--text-muted);">→</span>
+            <span style="padding:4px 12px;background:rgba(99,102,241,0.1);border-radius:4px;color:#818cf8;">love</span>
+            <span style="color:var(--text-muted);">→</span>
+            <span style="padding:4px 12px;background:rgba(168,85,247,0.1);border-radius:4px;color:#c084fc;">you</span>
+            <span style="color:var(--text-muted);">→</span>
+            <span style="padding:4px 12px;border:1px dashed var(--border-standard);border-radius:4px;color:var(--text-muted);">&lt;EOS&gt;</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">
+            生成 "you" 时，Decoder 看到了 "I" 和 "love"（通过 Masked Attention），同时参考原文（通过 Cross-Attention）
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MODULE 8: Training Techniques ===== -->
+      <div class="module">
+        <div class="module-header">
+          <div class="module-number">8</div>
+          <span class="icon">🔧</span>
+          <h2>训练技巧一览</h2>
+        </div>
+        <div class="desc">Transformer 优秀的性能离不开精心设计的训练策略。以下是论文中使用的关键技术。</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div style="background:rgba(245,158,11,0.04);border:1px solid rgba(245,158,11,0.15);border-radius:var(--radius-md);padding:18px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span style="font-size:18px;">🏷️</span>
+              <span style="font-size:14px;font-weight:500;color:#f59e0b;">Label Smoothing</span>
+            </div>
+            <div style="font-size:13px;color:var(--text-tertiary);line-height:1.7;">
+              将 one-hot 标签 <code style="color:#f59e0b;">[0,0,1,0,...]</code> 替换为软标签 <code style="color:#f59e0b;">[ε, ε, 1-ε, ε, …]</code>。<br>
+              ε<sub>ls</sub> = <strong>0.1</strong><br>
+              防止模型过于自信，提升泛化能力。
+            </div>
+          </div>
+
+          <div style="background:rgba(99,102,241,0.04);border:1px solid rgba(99,102,241,0.15);border-radius:var(--radius-md);padding:18px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span style="font-size:18px;">📈</span>
+              <span style="font-size:14px;font-weight:500;color:var(--accent);">Adam + Warmup</span>
+            </div>
+            <div style="font-size:13px;color:var(--text-tertiary);line-height:1.7;">
+              β₁=0.9, β₂=0.98, ε=10⁻⁹<br>
+              <strong style="color:var(--accent);">warmup_steps=4000</strong>：学习率从 0 线性增长到峰值，再按倒平方根衰减。<br>
+              lr = d<sub>model</sub><sup>-0.5</sup> · min(step<sup>-0.5</sup>, step · warmup<sup>-1.5</sup>)
+            </div>
+          </div>
+
+          <div style="background:rgba(16,185,129,0.04);border:1px solid rgba(16,185,129,0.15);border-radius:var(--radius-md);padding:18px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span style="font-size:18px;">🎲</span>
+              <span style="font-size:14px;font-weight:500;color:#34d399;">Dropout</span>
+            </div>
+            <div style="font-size:13px;color:var(--text-tertiary);line-height:1.7;">
+              在残差连接前、注意力权重上、FFN 内都使用 Dropout。<br>
+              P<sub>drop</sub> = <strong>0.1</strong><br>
+              训练时随机丢弃部分神经元，防止过拟合，相当于集成多个子网络。
+            </div>
+          </div>
+
+          <div style="background:rgba(168,85,247,0.04);border:1px solid rgba(168,85,247,0.15);border-radius:var(--radius-md);padding:18px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span style="font-size:18px;">📊</span>
+              <span style="font-size:14px;font-weight:500;color:#a855f7;">其他参数</span>
+            </div>
+            <div style="font-size:13px;color:var(--text-tertiary);line-height:1.7;">
+              d<sub>model</sub>=512 · d<sub>ff</sub>=2048 · h=8 heads<br>
+              d<sub>k</sub>=d<sub>v</sub>=64 · N=6 layers<br>
+              P<sub>drop</sub>=0.1 · ε<sub>ls</sub>=0.1<br>
+              Batch size: ~25000 tokens（约 64 个句子）
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px;padding:16px;background:rgba(255,255,255,0.02);border:1px solid var(--border-subtle);border-radius:var(--radius-md);text-align:center;">
+          <div style="font-size:13px;font-weight:500;color:var(--accent);margin-bottom:6px;">📌 完整 Transformer 数据流</div>
+          <div style="font-size:12px;color:var(--text-tertiary);line-height:2;font-family:var(--mono);">
+            输入 → Embedding + PE → <span style="color:#818cf8;">Encoder(×6)</span> → 
+            <span style="color:#a855f7;">Cross-Attn</span> → <span style="color:#818cf8;">Decoder(×6)</span> → 
+            Linear → Softmax → 输出概率分布
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="container">
+    基于 Stanford CS224n · Attention Is All You Need (Vaswani et al., 2017)<br>
+    视觉风格参考 Linear Design System
+  </div>
+</div>
+
+</body>
+</html>
