@@ -1,11 +1,11 @@
 """
-Transformer Web 服务
+Transformer Web Demo
 ====================
-启动后访问 http://localhost:5000
+A web-based interactive demo for visualizing Transformer translation
+and attention mechanisms.
 
-运行方式：
-    cd D:\HermesAgent\hermes-agent\project\transformer-project
-    D:\App\Anaconda\envs\myenv\python.exe web_server.py
+Start: python web_server.py
+Then:  http://localhost:5000
 """
 
 import os, sys, json, time, math
